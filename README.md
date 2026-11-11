@@ -60,3 +60,5 @@ This software is provided "as is", without warranty of any kind. The creator (**
 
 ---
 Developed with passion for PC optimization. Author: **ArseniosTs** 😎
+
+- ArseniosTs
