@@ -3,6 +3,10 @@ ATCleaner v1.5 — очистка временных файлов Windows, ин�
 и поддержка ПЯТИ языков интерфейса: English (по умолчанию), Русский,
 Ελληνικά, Deutsch, Español.
 
+Вкладка "Другое" / "Other": светлая/тёмная тема, 6 цветовых тем (фиолетовая по
+умолчанию), переключатель анимаций. Настройки сохраняются в config.txt.
+В списке очистки есть Roblox (temp, logs, Downloads; папка Versions не трогается).
+
 Вкладка "Очистка" / "Cleaning" содержит только лог и кнопку запуска.
 Вкладка "Настройки" / "Settings" содержит флажки (CTkCheckBox),
 сгруппированные по категориям, — пользователь сам решает, что чистить.
@@ -79,55 +83,116 @@ import customtkinter as ctk
 from tkinter import messagebox
 
 # ---------------------------------------------------------------------------
-# Цветовая схема (тёмная тема)
+# Цветовые темы
 # ---------------------------------------------------------------------------
-COLOR_BG = "#120C1F"          # глубокий тёмно-фиолетовый фон окна
-COLOR_TEXT = "#FFFFFF"        # белый текст
-COLOR_SUBTEXT = "#B9AEDA"     # приглушённый лавандовый для подзаголовка
-COLOR_LOG_BG = "#211A33"      # тёмно-серый (с фиолетовым оттенком) фон лога
-COLOR_LOG_BORDER = "#4B3F73"  # аккуратная фиолетовая рамка лога
-COLOR_LOG_TEXT = "#E8E2F5"    # светлый текст в логе
-COLOR_ACCENT = "#B026FF"      # яркий неоново-фиолетовый (основная кнопка)
-COLOR_ACCENT_HOVER = "#8E00E0"  # цвет кнопки при наведении/нажатии
-COLOR_TOOL_ACCENT = "#7A5CFF"    # чуть более спокойный фиолетовый для кнопок-инструментов
-COLOR_TOOL_ACCENT_HOVER = "#5F3FE0"
-COLOR_TAB_BG = "#1B1530"      # фон панели вкладок
-COLOR_CARD_BG = "#1E1832"     # фон карточек/списка флажков
-COLOR_FOOTER = "#FFFFFF"      # подпись автора — явно белый цвет
-COLOR_WARNING = "#FFC94D"     # яркий тёплый жёлто-оранжевый для предупреждений
-COLOR_CATEGORY = "#D6B8FF"    # цвет заголовков категорий флажков
+import colorsys
+
+# Акцентные цвета: (основной, при наведении, инструменты, инструменты при наведении, hue)
+THEMES = {
+    "purple": ("#B026FF", "#8E00E0", "#7A5CFF", "#5F3FE0", 0.74),
+    "blue":   ("#2F80FF", "#1B61D1", "#3FA9F5", "#2589D0", 0.60),
+    "cyan":   ("#06B6D4", "#0891B2", "#14B8A6", "#0F9488", 0.52),
+    "green":  ("#22C55E", "#16A34A", "#2DD4BF", "#14B8A6", 0.38),
+    "red":    ("#EF4444", "#C92A2A", "#F97316", "#D9600F", 0.00),
+    "pink":   ("#EC4899", "#C72A7C", "#F472B6", "#D6509A", 0.90),
+}
+THEME_ORDER = list(THEMES.keys())
+DEFAULT_THEME = "purple"
+DEFAULT_MODE = "dark"
+
+
+def _hls(h, l, s):
+    r, g, b = colorsys.hls_to_rgb(h % 1.0, l, s)
+    return "#{:02X}{:02X}{:02X}".format(int(r * 255), int(g * 255), int(b * 255))
+
+
+def build_palette(theme, mode):
+    """Возвращает словарь цветов для выбранной темы и режима (dark/light)."""
+    accent, accent_hover, tool, tool_hover, hue = THEMES.get(theme, THEMES[DEFAULT_THEME])
+    if mode == "light":
+        pal = {
+            "bg": _hls(hue, 0.95, 0.60), "tab_bg": _hls(hue, 0.91, 0.50),
+            "card_bg": _hls(hue, 0.97, 0.55), "log_bg": _hls(hue, 0.98, 0.50),
+            "log_border": _hls(hue, 0.72, 0.35), "log_text": _hls(hue, 0.15, 0.40),
+            "text": _hls(hue, 0.12, 0.40), "subtext": _hls(hue, 0.36, 0.35),
+            "category": _hls(hue, 0.34, 0.65), "footer": _hls(hue, 0.20, 0.30),
+            "warning": "#B26A00",
+        }
+    elif theme == "purple":
+        # Оригинальная фиолетовая схема — значения без изменений
+        pal = {
+            "bg": "#120C1F", "tab_bg": "#1B1530", "card_bg": "#1E1832",
+            "log_bg": "#211A33", "log_border": "#4B3F73", "log_text": "#E8E2F5",
+            "text": "#FFFFFF", "subtext": "#B9AEDA", "category": "#D6B8FF",
+            "footer": "#FFFFFF", "warning": "#FFC94D",
+        }
+    else:
+        pal = {
+            "bg": _hls(hue, 0.08, 0.45), "tab_bg": _hls(hue, 0.13, 0.40),
+            "card_bg": _hls(hue, 0.14, 0.38), "log_bg": _hls(hue, 0.16, 0.30),
+            "log_border": _hls(hue, 0.32, 0.30), "log_text": _hls(hue, 0.92, 0.35),
+            "text": "#FFFFFF", "subtext": _hls(hue, 0.78, 0.35),
+            "category": _hls(hue, 0.82, 0.80), "footer": "#FFFFFF",
+            "warning": "#FFC94D",
+        }
+    pal.update(
+        accent=accent, accent_hover=accent_hover, tool=tool, tool_hover=tool_hover,
+        btn_text="#FFFFFF",
+        border=accent if theme != "purple" else "#8A2BE2",  # рамка списка флажков
+    )
+    return pal
+
 
 # Путь к иконке приложения (.ico).
 ICON_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ATCleanerLogoMR.ico")
 
-# Путь к файлу конфигурации (хранит только выбранный язык, одна строка).
+# Файл конфигурации: 1-я строка — код языка, далее строки вида ключ=значение
+# (theme, mode, anim). Старый формат (одна строка с языком) тоже читается.
 CONFIG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.txt")
+SETTINGS = {"lang": None, "theme": DEFAULT_THEME, "mode": DEFAULT_MODE, "anim": "1"}
 
 
-def load_saved_language():
-    """Читает config.txt и возвращает сохранённый код языка (ru/en/gr/de/es),
-    если файл существует и содержит валидный код. Иначе возвращает None —
-    вызывающий код в этом случае использует DEFAULT_LANG (English)."""
+def load_config():
+    """Читает config.txt в словарь SETTINGS. Ошибки и мусор игнорируются."""
     try:
         if os.path.isfile(CONFIG_PATH):
             with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-                saved = f.read().strip().lower()
-            if saved in LANG_OPTIONS.values():
-                return saved
+                lines = [ln.strip() for ln in f.read().splitlines() if ln.strip()]
+            for ln in lines:
+                if "=" in ln:
+                    k, v = (x.strip().lower() for x in ln.split("=", 1))
+                    if k == "theme" and v in THEMES:
+                        SETTINGS["theme"] = v
+                    elif k == "mode" and v in ("dark", "light"):
+                        SETTINGS["mode"] = v
+                    elif k == "anim" and v in ("0", "1"):
+                        SETTINGS["anim"] = v
+                elif ln.lower() in LANG_OPTIONS.values():
+                    SETTINGS["lang"] = ln.lower()
     except OSError:
         pass
-    return None
+
+
+def save_config():
+    """Записывает SETTINGS в config.txt. Ошибки записи тихо игнорируются."""
+    try:
+        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+            f.write(
+                f"{SETTINGS['lang'] or DEFAULT_LANG}\n"
+                f"theme={SETTINGS['theme']}\nmode={SETTINGS['mode']}\nanim={SETTINGS['anim']}\n"
+            )
+    except OSError:
+        pass
+
+
+def load_saved_language():
+    load_config()
+    return SETTINGS["lang"]
 
 
 def save_language(lang_code):
-    """Записывает выбранный код языка в config.txt (перезаписывает файл).
-    Ошибки записи (например, папка без прав на запись) тихо игнорируются —
-    это не критичная функция, программа должна работать и без неё."""
-    try:
-        with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-            f.write(lang_code)
-    except OSError:
-        pass
+    SETTINGS["lang"] = lang_code
+    save_config()
 
 
 # ---------------------------------------------------------------------------
@@ -231,6 +296,20 @@ TR = {
         "chk_adobe_photoshop": "Adobe Photoshop",
         "chk_adobe_premiere": "Adobe Premiere",
         "chk_shaders": "GPU Shaders (Кэш видеокарты NVIDIA/AMD)",
+        "tab_other": "Другое",
+        "other_title": "Внешний вид",
+        "mode_label": "Режим:",
+        "mode_dark": "Тёмная",
+        "mode_light": "Светлая",
+        "theme_label": "Цветовая тема:",
+        "theme_purple": "Фиолетовая",
+        "theme_blue": "Синяя",
+        "theme_cyan": "Бирюзовая",
+        "theme_green": "Зелёная",
+        "theme_red": "Красная",
+        "theme_pink": "Розовая",
+        "anim_label": "Анимации",
+        "chk_roblox": "Roblox",
     },
     "en": {
         "window_title": "ATCleaner — Windows Temporary File Cleaner",
@@ -320,6 +399,20 @@ TR = {
         "chk_adobe_photoshop": "Adobe Photoshop",
         "chk_adobe_premiere": "Adobe Premiere",
         "chk_shaders": "GPU Shaders (NVIDIA/AMD Cache)",
+        "tab_other": "Other",
+        "other_title": "Appearance",
+        "mode_label": "Mode:",
+        "mode_dark": "Dark",
+        "mode_light": "Light",
+        "theme_label": "Colour theme:",
+        "theme_purple": "Purple",
+        "theme_blue": "Blue",
+        "theme_cyan": "Cyan",
+        "theme_green": "Green",
+        "theme_red": "Red",
+        "theme_pink": "Pink",
+        "anim_label": "Animations",
+        "chk_roblox": "Roblox",
     },
     "gr": {
         "window_title": "ATCleaner — Εκκαθάριση Προσωρινών Αρχείων Windows",
@@ -409,6 +502,20 @@ TR = {
         "chk_adobe_photoshop": "Adobe Photoshop",
         "chk_adobe_premiere": "Adobe Premiere",
         "chk_shaders": "Shaders Κάρτας Γραφικών (NVIDIA/AMD)",
+        "tab_other": "Άλλα",
+        "other_title": "Εμφάνιση",
+        "mode_label": "Λειτουργία:",
+        "mode_dark": "Σκούρο",
+        "mode_light": "Φωτεινό",
+        "theme_label": "Χρωματικό θέμα:",
+        "theme_purple": "Μωβ",
+        "theme_blue": "Μπλε",
+        "theme_cyan": "Τυρκουάζ",
+        "theme_green": "Πράσινο",
+        "theme_red": "Κόκκινο",
+        "theme_pink": "Ροζ",
+        "anim_label": "Κινούμενα εφέ",
+        "chk_roblox": "Roblox",
     },
     "de": {
         "window_title": "ATCleaner — Windows-Temp-Dateien-Bereiniger",
@@ -497,6 +604,20 @@ TR = {
         "chk_adobe_photoshop": "Adobe Photoshop",
         "chk_adobe_premiere": "Adobe Premiere",
         "chk_shaders": "GPU-Shader-Cache (NVIDIA/AMD)",
+        "tab_other": "Sonstiges",
+        "other_title": "Darstellung",
+        "mode_label": "Modus:",
+        "mode_dark": "Dunkel",
+        "mode_light": "Hell",
+        "theme_label": "Farbthema:",
+        "theme_purple": "Violett",
+        "theme_blue": "Blau",
+        "theme_cyan": "Türkis",
+        "theme_green": "Grün",
+        "theme_red": "Rot",
+        "theme_pink": "Rosa",
+        "anim_label": "Animationen",
+        "chk_roblox": "Roblox",
     },
     "es": {
         "window_title": "ATCleaner — Limpiador de Archivos Temporales de Windows",
@@ -586,6 +707,20 @@ TR = {
         "chk_adobe_photoshop": "Adobe Photoshop",
         "chk_adobe_premiere": "Adobe Premiere",
         "chk_shaders": "Caché de Shaders GPU (NVIDIA/AMD)",
+        "tab_other": "Otros",
+        "other_title": "Apariencia",
+        "mode_label": "Modo:",
+        "mode_dark": "Oscuro",
+        "mode_light": "Claro",
+        "theme_label": "Tema de color:",
+        "theme_purple": "Morado",
+        "theme_blue": "Azul",
+        "theme_cyan": "Cian",
+        "theme_green": "Verde",
+        "theme_red": "Rojo",
+        "theme_pink": "Rosa",
+        "anim_label": "Animaciones",
+        "chk_roblox": "Roblox",
     },
 }
 
@@ -624,6 +759,9 @@ FOLDER_NAMES = {
         "adobe_media_cache_files": "Файлы медиа-кэша Adobe",
         "steam_appcache": "Кэш Steam (appcache)",
         "steam_htmlcache": "Кэш Steam (htmlcache)",
+        "roblox_temp": "Roblox: временные файлы",
+        "roblox_logs": "Roblox: логи",
+        "roblox_downloads": "Roblox: загрузки",
     },
     "en": {
         "temp_user": "User Temp",
@@ -657,6 +795,9 @@ FOLDER_NAMES = {
         "adobe_media_cache_files": "Adobe Media Cache Files",
         "steam_appcache": "Steam Cache (appcache)",
         "steam_htmlcache": "Steam Cache (htmlcache)",
+        "roblox_temp": "Roblox Temp",
+        "roblox_logs": "Roblox Logs",
+        "roblox_downloads": "Roblox Downloads",
     },
     "gr": {
         "temp_user": "Προσωρινά Αρχεία Χρήστη",
@@ -690,6 +831,9 @@ FOLDER_NAMES = {
         "adobe_media_cache_files": "Αρχεία Cache Πολυμέσων Adobe",
         "steam_appcache": "Cache Steam (appcache)",
         "steam_htmlcache": "Cache Steam (htmlcache)",
+        "roblox_temp": "Roblox Temp",
+        "roblox_logs": "Roblox Logs",
+        "roblox_downloads": "Roblox Downloads",
     },
     "de": {
         "temp_user": "Benutzer-Temp",
@@ -723,6 +867,9 @@ FOLDER_NAMES = {
         "adobe_media_cache_files": "Adobe-Medien-Cache-Dateien",
         "steam_appcache": "Steam-Cache (appcache)",
         "steam_htmlcache": "Steam-Cache (htmlcache)",
+        "roblox_temp": "Roblox-Temp",
+        "roblox_logs": "Roblox-Protokolle",
+        "roblox_downloads": "Roblox-Downloads",
     },
     "es": {
         "temp_user": "Temp del Usuario",
@@ -756,6 +903,9 @@ FOLDER_NAMES = {
         "adobe_media_cache_files": "Archivos de Caché Multimedia de Adobe",
         "steam_appcache": "Caché de Steam (appcache)",
         "steam_htmlcache": "Caché de Steam (htmlcache)",
+        "roblox_temp": "Roblox temporales",
+        "roblox_logs": "Registros de Roblox",
+        "roblox_downloads": "Descargas de Roblox",
     },
 }
 
@@ -800,6 +950,7 @@ CHECKBOX_DEFS = [
     ("ea", "apps", "chk_ea", ["ea_cache"], None),
     ("spotify", "apps", "chk_spotify", ["spotify_cache"], None),
     ("capcut", "apps", "chk_capcut", ["capcut_cache"], None),
+    ("roblox", "apps", "chk_roblox", ["roblox_temp", "roblox_logs", "roblox_downloads"], None),
     ("adobe_photoshop", "apps", "chk_adobe_photoshop", ["adobe_photoshop_cache"], None),
     ("adobe_premiere", "apps", "chk_adobe_premiere",
      ["adobe_media_cache", "adobe_media_cache_files"], None),
@@ -901,6 +1052,14 @@ def get_target_folders():
         folders["capcut_cache"] = os.path.join(local_appdata, "CapCut", "User Data", "Cache")
         # Camera Raw — кэш, который использует Adobe Photoshop
         folders["adobe_photoshop_cache"] = os.path.join(local_appdata, "Adobe", "CameraRaw", "Cache")
+
+        # Roblox: только временные файлы, логи и загруженные ресурсы.
+        # Папку "Versions" (сама игра) НЕ трогаем — иначе Roblox придётся
+        # переустанавливать.
+        folders["roblox_logs"] = os.path.join(local_appdata, "Roblox", "logs")
+        folders["roblox_downloads"] = os.path.join(local_appdata, "Roblox", "Downloads")
+        if user_temp:
+            folders["roblox_temp"] = os.path.join(user_temp, "Roblox")
 
         # Кэш шейдеров видеокарт
         folders["nvidia_gl_cache"] = os.path.join(local_appdata, "NVIDIA", "GLCache")
@@ -1132,6 +1291,76 @@ def clear_clipboard():
         return False, str(e)
 
 
+def _mix(c1, c2, t):
+    """Линейная интерполяция двух #RRGGBB цветов (t от 0 до 1)."""
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#{:02X}{:02X}{:02X}".format(*(round(x + (y - x) * t) for x, y in zip(a, b)))
+
+
+class HoverButton(ctk.CTkButton):
+    """Кнопка с плавной анимацией смены цвета при наведении курсора."""
+    animations_enabled = True
+    STEPS = 8
+    DELAY = 14  # мс между кадрами
+
+    def __init__(self, master, **kwargs):
+        self._base = kwargs.get("fg_color", "#7A5CFF")
+        self._hov = kwargs.get("hover_color", self._base)
+        self._cur = self._base
+        self._job = None
+        kwargs["hover"] = False  # hover рисуем сами
+        super().__init__(master, **kwargs)
+        self.bind("<Enter>", lambda e: self._go(self._hov), add="+")
+        self.bind("<Leave>", lambda e: self._go(self._base), add="+")
+
+    def configure(self, require_redraw=False, **kwargs):
+        retheme = "fg_color" in kwargs or "hover_color" in kwargs
+        if "fg_color" in kwargs:
+            self._base = kwargs["fg_color"]
+        if "hover_color" in kwargs:
+            self._hov = kwargs["hover_color"]
+        if retheme:
+            self._cancel()
+            self._cur = self._base
+            kwargs["fg_color"] = self._base
+        super().configure(require_redraw=require_redraw, **kwargs)
+
+    def _cancel(self):
+        if self._job is not None:
+            try:
+                self.after_cancel(self._job)
+            except Exception:
+                pass
+            self._job = None
+
+    def _go(self, target):
+        if self.cget("state") == "disabled":
+            target = self._base
+        self._cancel()
+        if not HoverButton.animations_enabled:
+            self._set(target)
+            return
+        self._step(self._cur, target, 0)
+
+    def _step(self, start, target, i):
+        i += 1
+        t = i / self.STEPS
+        t = 1 - (1 - t) ** 2  # ease-out
+        self._set(_mix(start, target, t))
+        if i < self.STEPS:
+            self._job = self.after(self.DELAY, self._step, start, target, i)
+        else:
+            self._job = None
+
+    def _set(self, color):
+        self._cur = color
+        try:
+            ctk.CTkButton.configure(self, fg_color=color)
+        except Exception:
+            pass
+
+
 # ---------------------------------------------------------------------------
 # Интерфейс
 # ---------------------------------------------------------------------------
@@ -1139,11 +1368,16 @@ class CleanerApp(ctk.CTk):
     def __init__(self):
         super().__init__()
 
-        ctk.set_appearance_mode("dark")
-
-        # Сначала пробуем восстановить язык, сохранённый в config.txt при
-        # прошлом запуске. Если файла нет или он повреждён — English.
+        # Сначала пробуем восстановить язык и оформление, сохранённые в
+        # config.txt при прошлом запуске. Нет файла — English / фиолетовая / тёмная.
         self.current_lang = load_saved_language() or DEFAULT_LANG
+        self.theme_name = SETTINGS["theme"]
+        self.mode_name = SETTINGS["mode"]
+        self.anim_on = SETTINGS["anim"] == "1"
+        HoverButton.animations_enabled = self.anim_on
+        self.P = build_palette(self.theme_name, self.mode_name)
+        self._themed = []  # (виджет, {опция: ключ палитры}) — для смены темы на лету
+        ctk.set_appearance_mode(self.mode_name)
 
         self.title(self.tr("window_title"))
 
@@ -1153,12 +1387,10 @@ class CleanerApp(ctk.CTk):
         except Exception:
             pass
 
-        # Окно подобрано так, чтобы вкладка "Очистка" (лог + кнопка),
-        # вкладка "Настройки" (список флажков) и вкладка "Инструменты"
-        # помещались без обрезки текста.
-        self.geometry("540x520")
+        self.geometry("540x600")
         self.resizable(False, False)
-        self.configure(fg_color=COLOR_BG)
+        self._reg(self, fg_color="bg")
+        self.configure(fg_color=self.P["bg"])  # фон окна сразу в цвет темы
 
         self._set_app_icon()
         self.after(200, self._set_app_icon)
@@ -1169,95 +1401,83 @@ class CleanerApp(ctk.CTk):
         self.checkbox_widgets = {}
         self.category_label_widgets = {}
         self.description_widgets = {}
+        self._progress_value = 0.0
+        self._progress_target = 0.0
+        self._progress_job = None
+        self._fading = False
 
         # --- Заголовок -------------------------------------------------
-        self.title_label = ctk.CTkLabel(
-            self,
+        self.title_label = self.mk(
+            ctk.CTkLabel, self, dict(text_color="text"),
             text=self.tr("main_title"),
             font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
-            text_color=COLOR_TEXT,
         )
         self.title_label.pack(pady=(18, 4))
 
-        self.subtitle_label = ctk.CTkLabel(
-            self,
+        self.subtitle_label = self.mk(
+            ctk.CTkLabel, self, dict(text_color="subtext"),
             text=self.tr("subtitle"),
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color=COLOR_SUBTEXT,
-            justify="center",
+            font=ctk.CTkFont(family="Segoe UI", size=12), justify="center",
         )
         self.subtitle_label.pack(pady=(0, 8))
 
         # --- Предупреждения ------------------------------------------------
-        self.warning_label = ctk.CTkLabel(
-            self,
+        self.warning_label = self.mk(
+            ctk.CTkLabel, self, dict(text_color="warning"),
             text=self._warning_text(),
-            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            text_color=COLOR_WARNING,
-            justify="center",
+            font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"), justify="center",
         )
         self.warning_label.pack(pady=(0, 10))
 
         # --- Вкладки ------------------------------------------------------
-        self.tabview = ctk.CTkTabview(
-            self,
-            width=500,
-            height=260,
-            fg_color=COLOR_TAB_BG,
-            segmented_button_fg_color=COLOR_TAB_BG,
-            segmented_button_selected_color=COLOR_ACCENT,
-            segmented_button_selected_hover_color=COLOR_ACCENT_HOVER,
-            segmented_button_unselected_color=COLOR_TAB_BG,
-            text_color=COLOR_TEXT,
-            corner_radius=10,
+        self.tabview = self.mk(
+            ctk.CTkTabview, self,
+            dict(fg_color="tab_bg", segmented_button_fg_color="tab_bg",
+                 segmented_button_selected_color="accent",
+                 segmented_button_selected_hover_color="accent_hover",
+                 segmented_button_unselected_color="tab_bg",
+                 segmented_button_unselected_hover_color="log_border",
+                 text_color="text"),
+            width=500, height=350, corner_radius=10,
+            segmented_button_font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
         )
         self.tabview.pack(padx=16, pady=(0, 12), fill="x")
 
-        tab_clean = self.tabview.add(self.tr("tab_clean"))
-        tab_settings = self.tabview.add(self.tr("tab_settings"))
-        tab_tools = self.tabview.add(self.tr("tab_tools"))
-        tab_about = self.tabview.add(self.tr("tab_about"))
-        tab_clean.configure(fg_color=COLOR_TAB_BG)
-        tab_settings.configure(fg_color=COLOR_TAB_BG)
-        tab_tools.configure(fg_color=COLOR_TAB_BG)
-        tab_about.configure(fg_color=COLOR_TAB_BG)
-        self._tab_clean_frame = tab_clean
-        self._tab_settings_frame = tab_settings
-        self._tab_tools_frame = tab_tools
-        self._tab_about_frame = tab_about
+        names = ["tab_clean", "tab_settings", "tab_tools", "tab_other", "tab_about"]
+        frames = []
+        for key in names:
+            f = self.tabview.add(self.tr(key))
+            self._reg(f, fg_color="tab_bg")
+            frames.append(f)
+        self._tab_clean_frame, self._tab_settings_frame, self._tab_tools_frame, \
+            self._tab_other_frame, self._tab_about_frame = frames
 
-        self._build_clean_tab(tab_clean)
-        self._build_settings_tab(tab_settings)
-        self._build_tools_tab(tab_tools)
-        self._build_about_tab(tab_about)
+        self._build_clean_tab(frames[0])
+        self._build_settings_tab(frames[1])
+        self._build_tools_tab(frames[2])
+        self._build_other_tab(frames[3])
+        self._build_about_tab(frames[4])
 
         # --- Статус ------------------------------------------------------
-        self.status_label = ctk.CTkLabel(
-            self,
-            text=self.tr("status_ready"),
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color=COLOR_TEXT,
+        self.status_label = self.mk(
+            ctk.CTkLabel, self, dict(text_color="text"),
+            text=self.tr("status_ready"), font=ctk.CTkFont(family="Segoe UI", size=12),
         )
         self.status_label.pack(pady=(0, 8))
 
-        # --- Нижняя панель: переключатель языка (слева) + подпись автора (справа) ---
-        bottom_bar = ctk.CTkFrame(self, fg_color=COLOR_BG)
+        # --- Нижняя панель: язык (слева) + GitHub и автор (справа) ---
+        bottom_bar = self.mk(ctk.CTkFrame, self, dict(fg_color="bg"))
         bottom_bar.pack(fill="x", side="bottom", padx=14, pady=(0, 12))
 
-        self.language_menu = ctk.CTkOptionMenu(
-            bottom_bar,
-            values=LANG_OPTION_LIST,
-            command=self.on_language_change,
-            width=150,
-            height=26,
+        self.language_menu = self.mk(
+            ctk.CTkOptionMenu, bottom_bar,
+            dict(fg_color="tool", button_color="tool_hover", button_hover_color="accent",
+                 dropdown_fg_color="tab_bg", dropdown_hover_color="accent",
+                 dropdown_text_color="text", text_color="btn_text"),
+            values=LANG_OPTION_LIST, command=self.on_language_change,
+            width=150, height=26,
             font=ctk.CTkFont(family="Segoe UI", size=10),
             dropdown_font=ctk.CTkFont(family="Segoe UI", size=10),
-            fg_color=COLOR_TOOL_ACCENT,
-            button_color=COLOR_TOOL_ACCENT_HOVER,
-            button_hover_color=COLOR_ACCENT,
-            dropdown_fg_color=COLOR_TAB_BG,
-            dropdown_hover_color=COLOR_ACCENT,
-            text_color="white",
         )
         default_option = next(
             (option for option, code in LANG_OPTIONS.items() if code == self.current_lang),
@@ -1266,120 +1486,224 @@ class CleanerApp(ctk.CTk):
         self.language_menu.set(default_option)
         self.language_menu.pack(side="left")
 
-        self.lang_switch_hint_label = ctk.CTkLabel(
-            bottom_bar,
-            text=self.tr("lang_switch_hint"),
-            font=ctk.CTkFont(family="Segoe UI", size=8),
-            text_color=COLOR_SUBTEXT,
+        self.lang_switch_hint_label = self.mk(
+            ctk.CTkLabel, bottom_bar, dict(text_color="subtext"),
+            text=self.tr("lang_switch_hint"), font=ctk.CTkFont(family="Segoe UI", size=8),
         )
         self.lang_switch_hint_label.pack(side="left", padx=(8, 0))
 
-        self.footer_label = ctk.CTkLabel(
-            bottom_bar,
-            text=self.tr("footer"),
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color=COLOR_FOOTER,
+        self.footer_label = self.mk(
+            ctk.CTkLabel, bottom_bar, dict(text_color="footer"),
+            text=self.tr("footer"), font=ctk.CTkFont(family="Segoe UI", size=10),
         )
         self.footer_label.pack(side="right")
 
-        # Кликабельная ссылка на репозиторий GitHub — стоит сразу слева от
-        # подписи автора, в правой части нижней панели.
-        self.lbl_github = ctk.CTkLabel(
-            bottom_bar,
-            text="💻 GitHub",
-            font=ctk.CTkFont(family="Segoe UI", size=10, underline=True),
-            text_color="#FFFFFF",
+        # Кликабельная ссылка на репозиторий GitHub
+        self.lbl_github = self.mk(
+            ctk.CTkLabel, bottom_bar, dict(text_color="footer"),
+            text="💻 GitHub", font=ctk.CTkFont(family="Segoe UI", size=10, underline=True),
             cursor="hand2",
         )
         self.lbl_github.pack(side="right", padx=(0, 10))
         self.lbl_github.bind("<Button-1>", self.open_github)
 
+        self.apply_theme()  # принудительно применяем сохранённую/стартовую тему
+        self._fade_in()
+
     # -----------------------------------------------------------------
-    # Построение вкладки "Очистка": только лог + кнопка запуска
+    # Темы: реестр виджетов
+    # -----------------------------------------------------------------
+    def _reg(self, widget, **opts):
+        """Запоминает виджет и привязку его цветовых опций к ключам палитры."""
+        self._themed.append((widget, opts))
+        return widget
+
+    def mk(self, cls, parent, colors, **kwargs):
+        """Создаёт виджет, подставляя цвета из текущей палитры, и регистрирует его."""
+        for option, key in colors.items():
+            kwargs[option] = self.P[key]
+        widget = cls(parent, **kwargs)
+        self._themed.append((widget, colors))
+        return widget
+
+    def apply_theme(self):
+        """Перекрашивает все зарегистрированные виджеты по текущей теме/режиму."""
+        self.P = build_palette(self.theme_name, self.mode_name)
+        ctk.set_appearance_mode(self.mode_name)
+        for widget, opts in self._themed:
+            try:
+                widget.configure(**{o: self.P[k] for o, k in opts.items()})
+            except Exception:
+                pass
+        try:  # у CTkScrollableFrame рамка настраивается через внутренний фрейм
+            self.settings_scroll._parent_frame.configure(border_color=self.P["border"])
+        except Exception:
+            pass
+        self._bar_set(self._progress_value)
+        self._refresh_other_tab()
+
+    # -----------------------------------------------------------------
+    # Анимации
+    # -----------------------------------------------------------------
+    def _set_alpha(self, value):
+        try:
+            self.attributes("-alpha", value)
+        except Exception:
+            pass
+
+    def _fade_in(self):
+        """Плавное появление окна при запуске."""
+        if not self.anim_on:
+            return
+        self._set_alpha(0.0)
+
+        def step(i=0):
+            self._set_alpha(min(1.0, i / 12))
+            if i < 12:
+                self.after(18, step, i + 1)
+        self.after(60, step)
+
+    def _animated_theme_change(self):
+        """Лёгкое «моргание» окна при смене темы, затем перекраска."""
+        if not self.anim_on or self._fading:
+            self.apply_theme()
+            return
+        self._fading = True
+
+        def down(i=0):
+            self._set_alpha(1.0 - 0.25 * (i / 5))
+            if i < 5:
+                self.after(14, down, i + 1)
+            else:
+                self.apply_theme()
+                up()
+
+        def up(i=0):
+            self._set_alpha(0.75 + 0.25 * (i / 6))
+            if i < 6:
+                self.after(14, up, i + 1)
+            else:
+                self._set_alpha(1.0)
+                self._fading = False
+        down()
+
+    def _progress_set(self, value, animate=True):
+        """Плавно двигает полосу прогресса к значению 0..1."""
+        self._progress_target = value
+        if not animate or not self.anim_on:
+            self._progress_value = value
+            self._bar_set(value)
+            return
+        if self._progress_job is None:
+            self._progress_tick()
+
+    def _progress_tick(self):
+        diff = self._progress_target - self._progress_value
+        if abs(diff) < 0.004:
+            self._progress_value = self._progress_target
+            self._bar_set(self._progress_value)
+            self._progress_job = None
+            return
+        self._progress_value += diff * 0.25
+        self._bar_set(self._progress_value)
+        self._progress_job = self.after(16, self._progress_tick)
+
+    def _bar_set(self, value):
+        """Ставит значение полосы; при 0 прячет «точку» цветом дорожки."""
+        self.progress_bar.set(value)
+        try:
+            self.progress_bar.configure(
+                progress_color=self.P["accent"] if value > 0.001 else self.P["log_border"])
+        except Exception:
+            pass
+
+    def _progress_busy_start(self):
+        """Бегущая полоса для инструментов, у которых нет измеримого прогресса."""
+        if not self.anim_on:
+            return
+        self.progress_bar.configure(mode="indeterminate")
+        self.progress_bar.start()
+
+    def _progress_busy_stop(self):
+        try:
+            self.progress_bar.stop()
+            self.progress_bar.configure(mode="determinate")
+        except Exception:
+            pass
+        self._progress_value = self._progress_target = 0.0
+        self._bar_set(0)
+
+    # -----------------------------------------------------------------
+    # Вкладка "Очистка": лог + индикатор прогресса + кнопка запуска
     # -----------------------------------------------------------------
     def _build_clean_tab(self, parent):
-        self.log_area = ctk.CTkTextbox(
-            parent,
-            width=460,
-            height=110,
+        self.log_area = self.mk(
+            ctk.CTkTextbox, parent,
+            dict(fg_color="log_bg", text_color="log_text", border_color="log_border",
+                 scrollbar_button_color="log_border", scrollbar_button_hover_color="accent"),
+            width=460, height=210,
             font=ctk.CTkFont(family="Consolas", size=12),
-            fg_color=COLOR_LOG_BG,
-            text_color=COLOR_LOG_TEXT,
-            border_width=1,
-            border_color=COLOR_LOG_BORDER,
-            corner_radius=8,
-            scrollbar_button_color=COLOR_LOG_BORDER,
-            scrollbar_button_hover_color=COLOR_ACCENT,
-            state="disabled",
+            border_width=1, corner_radius=8, state="disabled",
         )
-        self.log_area.pack(padx=16, pady=(16, 14))
+        self.log_area.pack(padx=16, pady=(10, 8))
 
-        self.clean_button = ctk.CTkButton(
-            parent,
+        self.progress_bar = self.mk(
+            ctk.CTkProgressBar, parent,
+            dict(fg_color="log_border", progress_color="accent"),
+            width=460, height=8,
+        )
+        self.progress_bar.set(0)
+        self.progress_bar.configure(progress_color=self.P["log_border"])
+        self.progress_bar.pack(padx=16, pady=(0, 8))
+
+        self.clean_button = self.mk(
+            HoverButton, parent,
+            dict(fg_color="accent", hover_color="accent_hover", text_color="btn_text"),
             text=self.tr("clean_button"),
             font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
-            fg_color=COLOR_ACCENT,
-            hover_color=COLOR_ACCENT_HOVER,
-            text_color="white",
-            corner_radius=10,
-            width=260,
-            height=46,
-            command=self.start_cleaning,
+            corner_radius=10, width=260, height=46, command=self.start_cleaning,
         )
-        self.clean_button.pack(pady=(0, 12))
+        self.clean_button.pack(pady=(0, 8))
 
     # -----------------------------------------------------------------
-    # Построение вкладки "Настройки": все флажки очистки одним списком
+    # Вкладка "Настройки": все флажки очистки одним списком
     # -----------------------------------------------------------------
     def _build_settings_tab(self, parent):
-        self.chk_hint_label = ctk.CTkLabel(
-            parent,
-            text=self.tr("chk_section_hint"),
-            font=ctk.CTkFont(family="Segoe UI", size=11),
-            text_color=COLOR_SUBTEXT,
+        self.chk_hint_label = self.mk(
+            ctk.CTkLabel, parent, dict(text_color="subtext"),
+            text=self.tr("chk_section_hint"), font=ctk.CTkFont(family="Segoe UI", size=11),
         )
         self.chk_hint_label.pack(pady=(10, 4), anchor="w", padx=18)
 
-        # Фирменная фиолетовая обводка в цвет приложения
-        scroll_frame = ctk.CTkScrollableFrame(
-            parent,
-            width=460,
-            height=150,
-            fg_color=COLOR_CARD_BG,
-            corner_radius=10,
-            border_width=1,
-            border_color="#8A2BE2",
-            scrollbar_button_color=COLOR_LOG_BORDER,
-            scrollbar_button_hover_color=COLOR_ACCENT,
+        # Рамка в цвет текущей темы (у фиолетовой — фирменный #8A2BE2)
+        self.settings_scroll = self.mk(
+            ctk.CTkScrollableFrame, parent,
+            dict(fg_color="card_bg", border_color="border",
+                 scrollbar_button_color="log_border", scrollbar_button_hover_color="accent"),
+            width=460, height=150, corner_radius=10, border_width=1,
         )
-        scroll_frame.pack(padx=16, pady=(0, 14), fill="x")
+        self.settings_scroll.pack(padx=16, pady=(0, 14), fill="x")
+        scroll_frame = self.settings_scroll
 
         current_category = None
         for checkbox_id, category, label_key, folder_ids, desc_key in CHECKBOX_DEFS:
             if category != current_category:
                 current_category = category
-                cat_label = ctk.CTkLabel(
-                    scroll_frame,
+                cat_label = self.mk(
+                    ctk.CTkLabel, scroll_frame, dict(text_color="category"),
                     text=self.tr(CATEGORY_LABEL_KEYS[category]),
                     font=ctk.CTkFont(family="Segoe UI", size=13, weight="bold"),
-                    text_color=COLOR_CATEGORY,
                 )
                 cat_label.pack(anchor="w", padx=12, pady=(12, 2))
                 self.category_label_widgets[category] = cat_label
 
             var = ctk.BooleanVar(value=True)  # по умолчанию все включены
-            checkbox = ctk.CTkCheckBox(
-                scroll_frame,
-                text=self.tr(label_key),
-                variable=var,
-                onvalue=True,
-                offvalue=False,
+            checkbox = self.mk(
+                ctk.CTkCheckBox, scroll_frame,
+                dict(text_color="text", fg_color="accent", hover_color="accent_hover",
+                     border_color="log_border", checkmark_color="btn_text"),
+                text=self.tr(label_key), variable=var, onvalue=True, offvalue=False,
                 font=ctk.CTkFont(family="Segoe UI", size=12),
-                text_color=COLOR_TEXT,
-                fg_color=COLOR_ACCENT,
-                hover_color=COLOR_ACCENT_HOVER,
-                border_color=COLOR_LOG_BORDER,
-                checkmark_color="white",
             )
             checkbox.pack(anchor="w", padx=24, pady=(4, 0))
 
@@ -1387,125 +1711,188 @@ class CleanerApp(ctk.CTk):
             self.checkbox_widgets[checkbox_id] = checkbox
 
             if desc_key:
-                desc_label = ctk.CTkLabel(
-                    scroll_frame,
-                    text=self.tr(desc_key),
-                    font=ctk.CTkFont(family="Segoe UI", size=10),
-                    text_color=COLOR_SUBTEXT,
+                desc_label = self.mk(
+                    ctk.CTkLabel, scroll_frame, dict(text_color="subtext"),
+                    text=self.tr(desc_key), font=ctk.CTkFont(family="Segoe UI", size=10),
                     justify="left",
                 )
                 desc_label.pack(anchor="w", padx=46, pady=(0, 6))
                 self.description_widgets[checkbox_id] = desc_label
 
-        # Небольшой отступ снизу списка
         ctk.CTkLabel(scroll_frame, text="", height=1).pack(pady=(0, 4))
 
     # -----------------------------------------------------------------
-    # Построение вкладки "Инструменты": заголовок + сетка 2x2 из 4 кнопок
+    # Вкладка "Инструменты"
     # -----------------------------------------------------------------
     def _build_tools_tab(self, parent):
-        self.utilities_title_label = ctk.CTkLabel(
-            parent,
+        self.utilities_title_label = self.mk(
+            ctk.CTkLabel, parent, dict(text_color="text"),
             text=self.tr("utilities_title"),
             font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
-            text_color=COLOR_TEXT,
         )
         self.utilities_title_label.pack(pady=(10, 10))
 
-        tools_wrapper = ctk.CTkFrame(parent, fg_color=COLOR_TAB_BG)
+        tools_wrapper = self.mk(ctk.CTkFrame, parent, dict(fg_color="tab_bg"))
         tools_wrapper.pack(expand=True)
 
         button_kwargs = dict(
             font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
-            fg_color=COLOR_TOOL_ACCENT,
-            hover_color=COLOR_TOOL_ACCENT_HOVER,
-            text_color="white",
-            corner_radius=10,
-            width=280,
-            height=36,
+            corner_radius=10, width=280, height=36,
         )
+        btn_colors = dict(fg_color="tool", hover_color="tool_hover", text_color="btn_text")
         desc_font = ctk.CTkFont(family="Segoe UI", size=9)
 
-        self.explorer_button = ctk.CTkButton(
-            tools_wrapper,
-            text=self.tr("explorer_button"),
-            command=self.start_explorer_restart,
-            **button_kwargs,
-        )
-        self.explorer_button.pack(pady=(4, 0))
-        self.explorer_desc_label = ctk.CTkLabel(
-            tools_wrapper, text=self.tr("tool_desc_explorer"),
-            font=desc_font, text_color=COLOR_SUBTEXT,
-        )
-        self.explorer_desc_label.pack(pady=(2, 10))
-
-        self.icon_cache_button = ctk.CTkButton(
-            tools_wrapper,
-            text=self.tr("icon_cache_button"),
-            command=self.start_icon_cache_rebuild,
-            **button_kwargs,
-        )
-        self.icon_cache_button.pack(pady=(4, 0))
-        self.icon_cache_desc_label = ctk.CTkLabel(
-            tools_wrapper, text=self.tr("tool_desc_icon_cache"),
-            font=desc_font, text_color=COLOR_SUBTEXT,
-        )
-        self.icon_cache_desc_label.pack(pady=(2, 10))
-
-        self.clipboard_button = ctk.CTkButton(
-            tools_wrapper,
-            text=self.tr("clipboard_button"),
-            command=self.start_clipboard_clear,
-            **button_kwargs,
-        )
-        self.clipboard_button.pack(pady=(4, 0))
-        self.clipboard_desc_label = ctk.CTkLabel(
-            tools_wrapper, text=self.tr("tool_desc_clipboard"),
-            font=desc_font, text_color=COLOR_SUBTEXT,
-        )
-        self.clipboard_desc_label.pack(pady=(2, 4))
+        specs = [
+            ("explorer_button", "explorer_button", self.start_explorer_restart,
+             "explorer_desc_label", "tool_desc_explorer", (2, 10)),
+            ("icon_cache_button", "icon_cache_button", self.start_icon_cache_rebuild,
+             "icon_cache_desc_label", "tool_desc_icon_cache", (2, 10)),
+            ("clipboard_button", "clipboard_button", self.start_clipboard_clear,
+             "clipboard_desc_label", "tool_desc_clipboard", (2, 4)),
+        ]
+        for attr, text_key, cmd, desc_attr, desc_key, desc_pad in specs:
+            btn = self.mk(HoverButton, tools_wrapper, btn_colors,
+                          text=self.tr(text_key), command=cmd, **button_kwargs)
+            btn.pack(pady=(4, 0))
+            setattr(self, attr, btn)
+            lbl = self.mk(ctk.CTkLabel, tools_wrapper, dict(text_color="subtext"),
+                          text=self.tr(desc_key), font=desc_font)
+            lbl.pack(pady=desc_pad)
+            setattr(self, desc_attr, lbl)
 
     # -----------------------------------------------------------------
-    # Построение вкладки "О программе": название, автор, GitHub, дисклеймер
+    # Вкладка "Другое": светлая/тёмная тема, цветовые темы, анимации
+    # -----------------------------------------------------------------
+    def _build_other_tab(self, parent):
+        wrapper = self.mk(ctk.CTkFrame, parent, dict(fg_color="tab_bg"))
+        wrapper.pack(expand=True, fill="both", pady=(6, 4))
+
+        self.other_title_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="text"),
+            text=self.tr("other_title"),
+            font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
+        )
+        self.other_title_label.pack(pady=(4, 8))
+
+        # Режим: тёмная / светлая
+        mode_row = self.mk(ctk.CTkFrame, wrapper, dict(fg_color="tab_bg"))
+        mode_row.pack(pady=(0, 8))
+        self.mode_label = self.mk(
+            ctk.CTkLabel, mode_row, dict(text_color="text"),
+            text=self.tr("mode_label"), font=ctk.CTkFont(family="Segoe UI", size=12),
+        )
+        self.mode_label.pack(side="left", padx=(0, 10))
+        self.mode_selector = self.mk(
+            ctk.CTkSegmentedButton, mode_row,
+            dict(fg_color="log_border", selected_color="accent",
+                 selected_hover_color="accent_hover", unselected_color="log_border",
+                 unselected_hover_color="tool_hover", text_color="btn_text"),
+            values=[self.tr("mode_dark"), self.tr("mode_light")],
+            command=self.on_mode_change, font=ctk.CTkFont(family="Segoe UI", size=11),
+        )
+        self.mode_selector.pack(side="left")
+
+        # Цветовые темы: ряд круглых образцов
+        self.theme_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="text"),
+            text="", font=ctk.CTkFont(family="Segoe UI", size=12),
+        )
+        self.theme_label.pack(pady=(2, 6))
+
+        swatch_row = self.mk(ctk.CTkFrame, wrapper, dict(fg_color="tab_bg"))
+        swatch_row.pack(pady=(0, 10))
+        self.theme_swatches = {}
+        for name in THEME_ORDER:
+            sw = self.mk(
+                ctk.CTkButton, swatch_row, dict(border_color="text"),
+                text="", width=30, height=30, corner_radius=15, hover=False,
+                fg_color=THEMES[name][0], border_width=0,
+                command=lambda n=name: self.on_theme_change(n),
+                cursor="hand2",
+            )
+            sw.pack(side="left", padx=5)
+            self.theme_swatches[name] = sw
+
+        # Анимации вкл/выкл
+        self.anim_switch = self.mk(
+            ctk.CTkSwitch, wrapper,
+            dict(text_color="text", progress_color="accent", button_color="btn_text",
+                 button_hover_color="subtext", fg_color="log_border"),
+            text=self.tr("anim_label"), command=self.on_anim_toggle,
+            font=ctk.CTkFont(family="Segoe UI", size=12),
+        )
+        if self.anim_on:
+            self.anim_switch.select()
+        self.anim_switch.pack(pady=(0, 4))
+
+    def _refresh_other_tab(self):
+        """Синхронизирует вкладку «Другое» с текущими настройками и языком."""
+        if not hasattr(self, "anim_switch"):
+            return
+        self.mode_selector.configure(values=[self.tr("mode_dark"), self.tr("mode_light")])
+        self.mode_selector.set(self.tr("mode_dark" if self.mode_name == "dark" else "mode_light"))
+        self.theme_label.configure(
+            text=f"{self.tr('theme_label')} {self.tr('theme_' + self.theme_name)}")
+        for name, sw in self.theme_swatches.items():
+            sw.configure(border_width=3 if name == self.theme_name else 0,
+                         border_color=self.P["text"])
+
+    def on_mode_change(self, value):
+        new_mode = "dark" if value == self.tr("mode_dark") else "light"
+        if new_mode == self.mode_name:
+            return
+        self.mode_name = new_mode
+        SETTINGS["mode"] = new_mode
+        save_config()
+        self._animated_theme_change()
+
+    def on_theme_change(self, name):
+        if name == self.theme_name:
+            return
+        self.theme_name = name
+        SETTINGS["theme"] = name
+        save_config()
+        self._animated_theme_change()
+
+    def on_anim_toggle(self):
+        self.anim_on = bool(self.anim_switch.get())
+        HoverButton.animations_enabled = self.anim_on
+        SETTINGS["anim"] = "1" if self.anim_on else "0"
+        save_config()
+
+    # -----------------------------------------------------------------
+    # Вкладка "О программе": название, автор, GitHub, дисклеймер
     # -----------------------------------------------------------------
     def _build_about_tab(self, parent):
-        wrapper = ctk.CTkFrame(parent, fg_color=COLOR_TAB_BG)
+        wrapper = self.mk(ctk.CTkFrame, parent, dict(fg_color="tab_bg"))
         wrapper.pack(expand=True, fill="both", pady=(18, 10))
 
-        self.about_title_label = ctk.CTkLabel(
-            wrapper,
+        self.about_title_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="text"),
             text=self.tr("about_title"),
             font=ctk.CTkFont(family="Segoe UI", size=20, weight="bold"),
-            text_color=COLOR_TEXT,
         )
         self.about_title_label.pack(pady=(4, 6))
 
-        self.about_author_label = ctk.CTkLabel(
-            wrapper,
-            text=self.tr("about_author"),
-            font=ctk.CTkFont(family="Segoe UI", size=12),
-            text_color=COLOR_SUBTEXT,
+        self.about_author_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="subtext"),
+            text=self.tr("about_author"), font=ctk.CTkFont(family="Segoe UI", size=12),
         )
         self.about_author_label.pack(pady=(0, 10))
 
-        # Интерактивная ссылка на GitHub — тот же принцип, что и в нижней
-        # панели: подчёркнутый текст, курсор "рука", клик открывает браузер.
-        self.about_github_label = ctk.CTkLabel(
-            wrapper,
+        self.about_github_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="accent"),
             text=self.tr("about_github_label"),
             font=ctk.CTkFont(family="Segoe UI", size=13, underline=True, weight="bold"),
-            text_color=COLOR_ACCENT,
             cursor="hand2",
         )
         self.about_github_label.pack(pady=(0, 16))
         self.about_github_label.bind("<Button-1>", self.open_github)
 
-        self.about_disclaimer_label = ctk.CTkLabel(
-            wrapper,
+        self.about_disclaimer_label = self.mk(
+            ctk.CTkLabel, wrapper, dict(text_color="subtext"),
             text=self.tr("about_disclaimer"),
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color=COLOR_SUBTEXT,
-            justify="center",
+            font=ctk.CTkFont(family="Segoe UI", size=10), justify="center",
         )
         self.about_disclaimer_label.pack(pady=(0, 4), padx=20)
 
@@ -1533,13 +1920,15 @@ class CleanerApp(ctk.CTk):
         old_tab_clean = self.tr("tab_clean")
         old_tab_settings = self.tr("tab_settings")
         old_tab_tools = self.tr("tab_tools")
+        old_tab_other = self.tr("tab_other")
         old_tab_about = self.tr("tab_about")
 
         self.current_lang = new_lang
         save_language(new_lang)  # запоминаем выбор для следующего запуска
-        self.apply_language(old_tab_clean, old_tab_settings, old_tab_tools, old_tab_about)
+        self.apply_language(old_tab_clean, old_tab_settings, old_tab_tools, old_tab_about, old_tab_other)
 
-    def apply_language(self, old_tab_clean, old_tab_settings, old_tab_tools, old_tab_about):
+    def apply_language(self, old_tab_clean, old_tab_settings, old_tab_tools, old_tab_about,
+                       old_tab_other):
         """Переводит абсолютно все статичные элементы интерфейса, включая
         флажки очистки, вкладку "Инструменты" и вкладку "О программе"."""
         self.title(self.tr("window_title"))
@@ -1566,7 +1955,14 @@ class CleanerApp(ctk.CTk):
         self.tabview.rename(old_tab_clean, self.tr("tab_clean"))
         self.tabview.rename(old_tab_settings, self.tr("tab_settings"))
         self.tabview.rename(old_tab_tools, self.tr("tab_tools"))
+        self.tabview.rename(old_tab_other, self.tr("tab_other"))
         self.tabview.rename(old_tab_about, self.tr("tab_about"))
+
+        # Вкладка "Другое"
+        self.other_title_label.configure(text=self.tr("other_title"))
+        self.mode_label.configure(text=self.tr("mode_label"))
+        self.anim_switch.configure(text=self.tr("anim_label"))
+        self._refresh_other_tab()
 
         # Заголовки категорий флажков
         for category, widget in self.category_label_widgets.items():
@@ -1633,6 +2029,7 @@ class CleanerApp(ctk.CTk):
         self.clean_button.configure(text=self.tr("clean_button_working"))
         self.status_label.configure(text=self.tr("status_cleaning"))
         self.clear_log()
+        self._progress_set(0, animate=False)
 
         # Снимок состояния флажков делаем в основном потоке (GUI-объекты
         # нельзя безопасно опрашивать из фонового потока в некоторых
@@ -1655,6 +2052,20 @@ class CleanerApp(ctk.CTk):
         self.log("")
 
         all_folders = get_target_folders()
+
+        # Сколько папок будет обработано — для индикатора прогресса
+        def _count(folder_ids):
+            n = 0
+            for fid in folder_ids:
+                v = all_folders.get(fid)
+                if v:
+                    n += len(v) if isinstance(v, list) else 1
+            return n
+        total_units = sum(
+            _count(fids) for cid, _c, _l, fids, _d in CHECKBOX_DEFS
+            if checkbox_state.get(cid, True)
+        ) or 1
+        done_units = 0
 
         # --- Папки, управляемые флажками (теперь у КАЖДОГО приложения своя
         # отдельная галочка — Chrome, Yandex, Opera Stable, Opera GX, Edge,
@@ -1692,7 +2103,10 @@ class CleanerApp(ctk.CTk):
                         errors=errors,
                     ))
                     self.log("")
+                    done_units += 1
+                    self.after(0, self._progress_set, done_units / total_units)
 
+        self.after(0, self._progress_set, 1.0)
         self.log("=" * 50)
         self.log(self.tr("log_total_deleted", count=total_deleted))
         self.log(self.tr("log_total_freed", size=format_size(total_freed, self.current_lang)))
@@ -1721,6 +2135,7 @@ class CleanerApp(ctk.CTk):
         self.clear_log()
         self.log(self.tr("log_icon_cache_title"))
 
+        self._progress_busy_start()
         thread = threading.Thread(target=self.run_icon_cache_rebuild, daemon=True)
         thread.start()
 
@@ -1733,6 +2148,7 @@ class CleanerApp(ctk.CTk):
         self.after(0, self.finish_icon_cache_rebuild, success)
 
     def finish_icon_cache_rebuild(self, success):
+        self._progress_busy_stop()
         self.set_buttons_state("normal")
         self.icon_cache_button.configure(text=self.tr("icon_cache_button"))
         self.status_label.configure(
@@ -1753,6 +2169,7 @@ class CleanerApp(ctk.CTk):
         self.clear_log()
         self.log(self.tr("log_explorer_title"))
 
+        self._progress_busy_start()
         thread = threading.Thread(target=self.run_explorer_restart, daemon=True)
         thread.start()
 
@@ -1765,6 +2182,7 @@ class CleanerApp(ctk.CTk):
         self.after(0, self.finish_explorer_restart, success)
 
     def finish_explorer_restart(self, success):
+        self._progress_busy_stop()
         self.set_buttons_state("normal")
         self.explorer_button.configure(text=self.tr("explorer_button"))
         self.status_label.configure(
@@ -1785,6 +2203,7 @@ class CleanerApp(ctk.CTk):
         self.clear_log()
         self.log(self.tr("log_clipboard_title"))
 
+        self._progress_busy_start()
         thread = threading.Thread(target=self.run_clipboard_clear, daemon=True)
         thread.start()
 
@@ -1797,6 +2216,7 @@ class CleanerApp(ctk.CTk):
         self.after(0, self.finish_clipboard_clear, success)
 
     def finish_clipboard_clear(self, success):
+        self._progress_busy_stop()
         self.set_buttons_state("normal")
         self.clipboard_button.configure(text=self.tr("clipboard_button"))
         self.status_label.configure(
